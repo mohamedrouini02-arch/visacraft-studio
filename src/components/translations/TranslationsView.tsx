@@ -24,6 +24,7 @@ import { cropStampExactPixels } from "@/lib/replication/pixelEngine";
 import { readImageFileAsDataUrl, renderPdfToPages } from "@/lib/replication/pdfProcessor";
 import { formatIsoToFrenchDate, daysBetweenDates } from "@/lib/formatters/french";
 import { A4SheetWrapper } from "../templates/A4SheetWrapper";
+import { MobileWorkspaceSwitch } from "../templates/MobileWorkspaceSwitch";
 
 interface Props {
   client: ClientProfile;
@@ -93,6 +94,7 @@ export function TranslationsView({
   const [newStampName, setNewStampName] = useState("Cachet Traducteur Assermenté");
   const [busyMsg, setBusyMsg] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
+  const [mobilePane, setMobilePane] = useState<"edit" | "preview">("edit");
 
   const cropContainerRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -770,6 +772,7 @@ export function TranslationsView({
                 ref={cropContainerRef}
                 onPointerDown={(e) => {
                   if (!cropContainerRef.current) return;
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
                   const r = cropContainerRef.current.getBoundingClientRect();
                   const x = ((e.clientX - r.left) / r.width) * 100;
                   const y = ((e.clientY - r.top) / r.height) * 100;
@@ -782,7 +785,12 @@ export function TranslationsView({
                   const y = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
                   setStampCropBox((prev) => (prev ? { ...prev, x1: x, y1: y } : null));
                 }}
-                className="relative max-w-lg mx-auto border border-stone-300 rounded overflow-hidden cursor-crosshair select-none bg-white"
+                onPointerUp={(e) => {
+                  if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  }
+                }}
+                className="relative max-w-lg mx-auto border border-stone-300 rounded overflow-hidden cursor-crosshair select-none touch-none bg-white"
               >
                 <img src={stampCaptureSheetUrl} alt="Stamp source" className="w-full h-auto pointer-events-none" />
                 {stampCropBox && (
@@ -831,9 +839,22 @@ export function TranslationsView({
         </div>
       </div>
 
+      {/* Mobile Edit / A4 Preview Toggle */}
+      <MobileWorkspaceSwitch
+        pane={mobilePane}
+        onChange={setMobilePane}
+        editLabel="Edit Translation"
+        previewLabel="A4 Sheet"
+        summaryText={showStamps ? `${placedStamps.length} stamps` : "No stamps"}
+      />
+
       {/* Main Split Editor + A4 Sheet */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div className="xl:col-span-5 space-y-4 print:hidden">
+        <div
+          className={`${
+            mobilePane === "edit" ? "block" : "hidden xl:block"
+          } xl:col-span-5 space-y-4 print:hidden`}
+        >
           <div className="bg-white rounded-lg border border-stone-200 p-4 space-y-3.5 text-xs">
             {translations.length > 0 && (
               <div>
@@ -944,7 +965,7 @@ export function TranslationsView({
                 className={INPUT_CLS}
                 placeholder="Department"
               />
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input
                   value={referenceLine}
                   onChange={(e) => setReferenceLine(e.target.value)}
@@ -1080,7 +1101,11 @@ export function TranslationsView({
         </div>
 
         {/* Right: Standalone Certified Translation A4 Sheet */}
-        <div className="xl:col-span-7 overflow-x-auto pb-8">
+        <div
+          className={`${
+            mobilePane === "preview" ? "block" : "hidden xl:block"
+          } xl:col-span-7 pb-8 print:block print:pb-0`}
+        >
           <A4SheetWrapper className="p-[16mm] font-serif bg-white border border-stone-200/80 shadow-sm relative flex flex-col justify-between">
             <div
               ref={sheetRef}
@@ -1103,6 +1128,9 @@ export function TranslationsView({
                 );
               }}
               onPointerUp={() => {
+                stampDragRef.current = null;
+              }}
+              onPointerCancel={() => {
                 stampDragRef.current = null;
               }}
               className="relative flex-1 flex flex-col justify-between min-h-[264mm]"
@@ -1158,7 +1186,7 @@ export function TranslationsView({
                       width: `${s.wPct}%`,
                       transform: `rotate(${s.rotationDeg}deg)`,
                     }}
-                    className={`absolute cursor-move select-none z-20 ${
+                    className={`absolute cursor-move select-none touch-none z-20 ${
                       s.id === selectedStampId
                         ? "ring-1 ring-zinc-900 rounded print:ring-0"
                         : "hover:ring-1 hover:ring-zinc-400 rounded"

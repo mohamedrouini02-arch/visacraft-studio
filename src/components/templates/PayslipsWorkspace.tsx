@@ -37,6 +37,7 @@ import {
   exportPrimeVectorPdf,
 } from "@/lib/templates/payslipVectorPdf";
 import { A4SheetWrapper } from "./A4SheetWrapper";
+import { MobileWorkspaceSwitch } from "./MobileWorkspaceSwitch";
 
 interface Props {
   client: ClientProfile;
@@ -55,6 +56,7 @@ const INPUT_CLS =
 
 export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToCcp }: Props) {
   const [subTab, setSubTab] = useState<"monthly" | "prime">("monthly");
+  const [mobilePane, setMobilePane] = useState<"edit" | "preview">("edit");
   const [monthlyList, setMonthlyList] = useState<MonthlyPayslipRecord[]>(() =>
     ensureClientMonthlyPayslips(client)
   );
@@ -433,23 +435,25 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
                 <Plus className="w-3 h-3" /> Fill 6 Months
               </button>
             )}
-            <span className="ml-auto text-xs font-mono tabular-nums text-zinc-600">
-              Total:{" "}
-              <strong className="text-zinc-900">
-                {formatSpacedNumber(
-                  monthlyList.reduce((sum, m) => sum + calculatePayslip(m.input).netAPayer, 0)
-                )}{" "}
-                DA
-              </strong>
-            </span>
-            {onJumpToCcp && (
-              <button
-                onClick={onJumpToCcp}
-                className="text-xs font-medium text-zinc-600 hover:text-zinc-950 ml-3"
-              >
-                CCP →
-              </button>
-            )}
+            <div className="w-full sm:w-auto sm:ml-auto pt-1 sm:pt-0 flex items-center justify-between sm:justify-end gap-3">
+              <span className="text-xs font-mono tabular-nums text-zinc-600">
+                Total:{" "}
+                <strong className="text-zinc-900">
+                  {formatSpacedNumber(
+                    monthlyList.reduce((sum, m) => sum + calculatePayslip(m.input).netAPayer, 0)
+                  )}{" "}
+                  DA
+                </strong>
+              </span>
+              {onJumpToCcp && (
+                <button
+                  onClick={onJumpToCcp}
+                  className="text-xs font-medium text-zinc-700 hover:text-zinc-950"
+                >
+                  CCP →
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <div className="px-4 py-2 border-t border-stone-100 bg-stone-50/50 flex flex-wrap items-center gap-1.5">
@@ -510,12 +514,31 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
         )}
       </div>
 
+      {/* Mobile Edit / A4 Preview Toggle */}
+      <MobileWorkspaceSwitch
+        pane={mobilePane}
+        onChange={setMobilePane}
+        editLabel="Edit Payroll"
+        previewLabel="A4 Sheet"
+        summaryText={
+          subTab === "monthly" && result
+            ? `${formatSpacedNumber(result.netAPayer)} DA`
+            : subTab === "prime" && primeResult
+            ? `${formatSpacedNumber(primeResult.netAPayer)} DA`
+            : undefined
+        }
+      />
+
       {/* Main Split: Calculator + Stamp Tray (Left) / A4 Preview (Right) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div className="xl:col-span-5 space-y-4 print:hidden">
+        <div
+          className={`${
+            mobilePane === "edit" ? "block" : "hidden xl:block"
+          } xl:col-span-5 space-y-4 print:hidden`}
+        >
           {subTab === "monthly" && activeMonth && result && (
             <div className="bg-white rounded-lg border border-stone-200 overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-stone-200 flex items-center justify-between">
+              <div className="px-4 py-2.5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-semibold text-zinc-900 text-xs">
                     {activeMonth.month} {activeMonth.year} Parameters
@@ -535,7 +558,7 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
               </div>
 
               <div className="p-3.5 space-y-3.5 text-xs">
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div>
                     <label className="text-[10px] text-zinc-500 block mb-0.5">Month</label>
                     <select
@@ -581,7 +604,7 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
 
                 {/* Base Salary Formula Box */}
                 <div className="p-3 rounded-md bg-stone-50 border border-stone-200 space-y-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold text-zinc-700">
                       Base Salary Calculation
                     </span>
@@ -610,7 +633,7 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
                   </div>
 
                   {activeMonth.input.mode === "index" ? (
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       <div>
                         <label className="text-[10px] text-zinc-500">Indice Base</label>
                         <input
@@ -738,16 +761,16 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
                   <div className="max-h-[340px] overflow-y-auto border border-stone-200 rounded-md divide-y divide-stone-100">
                     {activeMonth.input.lines.map((line) => (
                       <div key={line.id} className="p-2 bg-white space-y-1.5">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
                           <input
                             value={line.code}
                             onChange={(e) => updateLine(line.id, { code: e.target.value })}
-                            className="w-11 px-1.5 py-0.5 border border-stone-200 rounded font-mono text-[11px] text-center"
+                            className="w-12 px-1.5 py-0.5 border border-stone-200 rounded font-mono text-[11px] text-center"
                           />
                           <input
                             value={line.label}
                             onChange={(e) => updateLine(line.id, { label: e.target.value })}
-                            className="flex-1 px-2 py-0.5 border border-stone-200 rounded text-xs font-medium"
+                            className="flex-1 min-w-[130px] px-2 py-0.5 border border-stone-200 rounded text-xs font-medium"
                           />
                           <select
                             value={line.calcMode}
@@ -764,14 +787,14 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
                           </select>
                           <button
                             onClick={() => removeLine(line.id)}
-                            className="p-0.5 text-zinc-400 hover:text-rose-600"
+                            className="p-1 text-zinc-400 hover:text-rose-600"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
                         {line.calcMode !== "ss_auto" && line.calcMode !== "irg_auto" && (
-                          <div className="flex items-center gap-2 text-[11px] text-zinc-600">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-600">
                             <select
                               value={line.kind}
                               onChange={(e) =>
@@ -858,7 +881,7 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
                 </span>
               </div>
               <div className="p-3.5 space-y-3 text-xs">
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
                     <label className="text-[10px] text-zinc-500">Period</label>
                     <input
@@ -1024,7 +1047,11 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
         </div>
 
         {/* Right: Clean A4 Exact Preview */}
-        <div className="xl:col-span-7 overflow-x-auto pb-8">
+        <div
+          className={`${
+            mobilePane === "preview" ? "block" : "hidden xl:block"
+          } xl:col-span-7 pb-8 print:block print:pb-0`}
+        >
           <A4SheetWrapper className="p-[10mm] bg-white border border-stone-200/80 shadow-sm relative">
             <div
               ref={sheetRef}
@@ -1059,6 +1086,9 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
                 setPlacedStamps((p) => p.map((x) => (x.id === id ? { ...x, xPct: nx, yPct: ny } : x)));
               }}
               onPointerUp={() => {
+                dragRef.current = null;
+              }}
+              onPointerCancel={() => {
                 dragRef.current = null;
               }}
               className="relative min-h-[275mm]"
@@ -1340,7 +1370,7 @@ export function PayslipsWorkspace({ client, savedStamps, onSaveClient, onJumpToC
                       width: `${s.wPct}%`,
                       transform: `rotate(${s.rotationDeg}deg)`,
                     }}
-                    className={`absolute z-20 cursor-move select-none ${
+                    className={`absolute z-20 cursor-move select-none touch-none ${
                       s.id === selectedStampId ? "ring-1 ring-zinc-900 rounded print:ring-0" : ""
                     }`}
                   >

@@ -25,6 +25,7 @@ import { ReleveCcpTemplate } from "@/components/templates/ReleveCcpTemplate";
 import { TranslationsView } from "@/components/translations/TranslationsView";
 import { ClientManagerView } from "@/components/clients/ClientManagerView";
 import { SettingsView } from "@/components/settings/SettingsView";
+import { PwaInstallControl } from "@/components/pwa/PwaInstallControl";
 
 type MainTab = "payslips" | "ccp" | "translations" | "clients" | "settings";
 
@@ -239,10 +240,10 @@ export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col bg-[#f5f5f4]">
       {/* Clean Editorial Header */}
-      <header className="bg-white border-b border-stone-200 sticky top-0 z-40 print:hidden">
-        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2.5">
+      <header className="bg-white border-b border-stone-200 sticky top-0 z-40 pt-[env(safe-area-inset-top)] print:hidden">
+        <div className="max-w-[1480px] mx-auto px-3 sm:px-6 h-13 sm:h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-4 md:gap-6 min-w-0">
+            <div className="flex items-center gap-2.5 shrink-0">
               <div className="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center text-xs font-bold tracking-tight">
                 VC
               </div>
@@ -251,7 +252,7 @@ export default function HomePage() {
               </span>
             </div>
 
-            <nav className="flex items-center gap-1 h-14">
+            <nav className="hidden md:flex items-center gap-1 h-14">
               {[
                 { id: "payslips", label: "Payslips", icon: Calculator },
                 { id: "ccp", label: "CCP Statement", icon: Landmark },
@@ -278,7 +279,7 @@ export default function HomePage() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div className="hidden lg:flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-md px-2.5 py-1 text-xs">
               <span className="text-zinc-400 font-medium">Dossier</span>
               <select
@@ -301,20 +302,23 @@ export default function HomePage() {
               </span>
             </div>
 
+            <PwaInstallControl />
+
             {tab !== "clients" && tab !== "settings" && (
               <button
                 onClick={() => window.print()}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white hover:bg-stone-50 text-zinc-700 text-xs font-medium border border-stone-200 transition"
+                title="Print Document"
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-md bg-white hover:bg-stone-50 text-zinc-700 text-xs font-medium border border-stone-200 transition"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Print</span>
+                <span className="hidden sm:inline">Print</span>
               </button>
             )}
 
             <button
               onClick={() => setTab("settings")}
               title="Settings & Backup"
-              className={`p-1.5 rounded-md border transition ${
+              className={`p-2 sm:p-1.5 rounded-md border transition ${
                 tab === "settings"
                   ? "bg-zinc-900 border-zinc-900 text-white"
                   : "bg-white border-stone-200 text-zinc-500 hover:text-zinc-900 hover:bg-stone-50"
@@ -324,10 +328,34 @@ export default function HomePage() {
             </button>
           </div>
         </div>
+
+        {/* Mobile & Tablet Active Dossier Bar */}
+        <div className="lg:hidden border-t border-stone-100 bg-stone-50/80 px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="text-zinc-400 font-medium shrink-0">Dossier</span>
+            <select
+              value={activeClientId}
+              onChange={(e) => setActiveClientId(e.target.value)}
+              className="bg-white border border-stone-200 rounded px-2 py-1 text-zinc-900 font-semibold focus:outline-none truncate max-w-[190px] sm:max-w-xs"
+            >
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.lastName} {c.firstName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <span
+            className="text-zinc-700 font-mono tabular-nums font-semibold shrink-0"
+            title="Connected CCP Closing Balance"
+          >
+            {formatSpacedNumber(clientStats.ccpClosing, true)} DA
+          </span>
+        </div>
       </header>
 
       {/* Workspace Content */}
-      <main className="flex-1 max-w-[1480px] w-full mx-auto px-4 sm:px-6 py-5 print:p-0 print:max-w-none">
+      <main className="flex-1 max-w-[1480px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-22 md:pb-6 print:p-0 print:pb-0 print:max-w-none">
         {tab === "payslips" && (
           <PayslipsWorkspace
             client={activeClient}
@@ -377,6 +405,37 @@ export default function HomePage() {
           />
         )}
       </main>
+
+      {/* Mobile Native Bottom Navigation */}
+      <nav
+        aria-label="Primary Mobile Navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-stone-200 pb-[env(safe-area-inset-bottom)] print:hidden"
+      >
+        <div className="grid grid-cols-4 h-14">
+          {[
+            { id: "payslips", label: "Payslips", icon: Calculator },
+            { id: "ccp", label: "CCP", icon: Landmark },
+            { id: "translations", label: "Translate", icon: Languages },
+            { id: "clients", label: "Clients", icon: Users },
+          ].map((item) => {
+            const Icon = item.icon;
+            const isActive = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id as MainTab)}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition ${
+                  isActive ? "text-zinc-950 font-semibold" : "text-zinc-500"
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? "stroke-[2.25]" : ""}`} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

@@ -147,7 +147,7 @@ export function ClientManagerView({
 
       {/* Profile Detail Editor */}
       <div className="lg:col-span-8 bg-white rounded-lg border border-stone-200">
-        <div className="px-5 py-3.5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-semibold text-zinc-900 text-sm">
               Client Profile — {draft.lastName} {draft.firstName}
@@ -171,7 +171,7 @@ export function ClientManagerView({
           </div>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className="p-4 sm:p-5 space-y-5">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2.5">
               Identity &amp; CCP Account

@@ -43,6 +43,7 @@ import {
 } from "@/lib/templates/ccpWatermarkPaths";
 import type { ClientProfile, PlacedStamp, SavedStamp } from "@/lib/types";
 import { A4SheetWrapper } from "./A4SheetWrapper";
+import { MobileWorkspaceSwitch } from "./MobileWorkspaceSwitch";
 
 interface Props {
   client: ClientProfile;
@@ -132,6 +133,7 @@ export function ReleveCcpTemplate({
 
   const [vaultPlacedStamps, setVaultPlacedStamps] = useState<PlacedStamp[]>([]);
   const [selectedStampKey, setSelectedStampKey] = useState<string | null>(null);
+  const [mobilePane, setMobilePane] = useState<"edit" | "preview">("edit");
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{
@@ -436,9 +438,22 @@ export function ReleveCcpTemplate({
         </div>
       </div>
 
+      {/* Mobile Edit / A4 Preview Toggle */}
+      <MobileWorkspaceSwitch
+        pane={mobilePane}
+        onChange={setMobilePane}
+        editLabel="Edit Statement"
+        previewLabel={`A4 Preview (${pages.length}p)`}
+        summaryText={`${formatSpacedNumber(summary.closingBalance, true)} DA`}
+      />
+
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Left Workbench Column */}
-        <div className="xl:col-span-5 space-y-4 print:hidden">
+        <div
+          className={`${
+            mobilePane === "edit" ? "block" : "hidden xl:block"
+          } xl:col-span-5 space-y-4 print:hidden`}
+        >
           {/* 1. 6-Month Generator */}
           <div className="bg-white rounded-lg border border-stone-200 overflow-hidden">
             <div className="px-4 py-2.5 border-b border-stone-200 flex items-center justify-between">
@@ -455,7 +470,7 @@ export function ReleveCcpTemplate({
             </div>
 
             <div className="p-3.5 space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-[11px] font-medium text-zinc-500 block mb-1">
                     Spending Pattern
@@ -487,7 +502,7 @@ export function ReleveCcpTemplate({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:items-end">
                 <div>
                   <label className="text-[11px] font-medium text-zinc-500 block mb-1">
                     Opening Balance
@@ -580,8 +595,8 @@ export function ReleveCcpTemplate({
                   })}
                 </div>
 
-                <div className="grid grid-cols-12 gap-3 items-center">
-                  <div className="col-span-4 flex items-center justify-center rounded-md border border-stone-200 bg-stone-50 p-2 h-22">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  <div className="sm:col-span-4 flex items-center justify-center rounded-md border border-stone-200 bg-stone-50 p-2 h-22">
                     {dynamicStampUrl ? (
                       <img
                         src={dynamicStampUrl}
@@ -595,7 +610,7 @@ export function ReleveCcpTemplate({
                     )}
                   </div>
 
-                  <div className="col-span-8 space-y-2">
+                  <div className="sm:col-span-8 space-y-2">
                     <div>
                       <label className="text-[11px] font-medium text-zinc-500 block mb-0.5">
                         Stamp Date
@@ -664,7 +679,7 @@ export function ReleveCcpTemplate({
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5 text-[10px] text-zinc-600 tabular-nums">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[10px] text-zinc-600 tabular-nums">
                     <label>
                       Size {stampPos.wPct.toFixed(1)}%
                       <input
@@ -765,7 +780,7 @@ export function ReleveCcpTemplate({
             </div>
 
             <div className="p-3.5 space-y-3 text-xs">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 <div>
                   <label className="text-[10px] text-zinc-500">Opening Balance</label>
                   <input
@@ -826,7 +841,7 @@ export function ReleveCcpTemplate({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input
                   value={meta.holderLine}
                   onChange={(e) => setMeta({ ...meta, holderLine: e.target.value })}
@@ -919,11 +934,11 @@ export function ReleveCcpTemplate({
                       r.sourceLinkedId ? "bg-stone-50/70" : "bg-white"
                     }`}
                   >
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
                       <input
                         value={r.date}
                         onChange={(e) => updateRow(r.id, { date: e.target.value })}
-                        className="w-20 px-1.5 py-0.5 border border-stone-200 rounded font-mono text-[11px] bg-white focus:outline-none focus:border-zinc-500"
+                        className="w-24 sm:w-20 px-1.5 py-0.5 border border-stone-200 rounded font-mono text-[11px] bg-white focus:outline-none focus:border-zinc-500"
                       />
                       <input
                         value={r.designation}
@@ -933,12 +948,12 @@ export function ReleveCcpTemplate({
                             code: e.target.value.trim().split(/\s+/)[0] || r.code,
                           })
                         }
-                        className="w-22 px-1.5 py-0.5 border border-stone-200 rounded font-mono text-[11px] bg-white focus:outline-none focus:border-zinc-500"
+                        className="w-28 sm:w-22 px-1.5 py-0.5 border border-stone-200 rounded font-mono text-[11px] bg-white focus:outline-none focus:border-zinc-500"
                       />
                       <input
                         value={r.reference}
                         onChange={(e) => updateRow(r.id, { reference: e.target.value })}
-                        className="flex-1 px-1.5 py-0.5 border border-stone-200 rounded font-mono text-[11px] bg-white focus:outline-none focus:border-zinc-500"
+                        className="flex-1 min-w-[110px] px-1.5 py-0.5 border border-stone-200 rounded font-mono text-[11px] bg-white focus:outline-none focus:border-zinc-500"
                       />
                       {r.sourceLinkedId && (
                         <span title="Synced from Client Payslip / Prime" className="text-zinc-500">
@@ -947,12 +962,12 @@ export function ReleveCcpTemplate({
                       )}
                       <button
                         onClick={() => removeRow(r.id)}
-                        className="text-zinc-400 hover:text-rose-600 transition"
+                        className="p-1 text-zinc-400 hover:text-rose-600 transition"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <div className="grid grid-cols-4 gap-1.5 items-center text-[11px]">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-center text-[11px]">
                       <div>
                         <span className="text-[10px] text-zinc-400 block">Credit</span>
                         <input
@@ -1029,7 +1044,11 @@ export function ReleveCcpTemplate({
         </div>
 
         {/* Right: 1:1 Vector SVG A4 Preview */}
-        <div className="xl:col-span-7 space-y-6 overflow-x-auto pb-8">
+        <div
+          className={`${
+            mobilePane === "preview" ? "block" : "hidden xl:block"
+          } xl:col-span-7 space-y-6 pb-8 print:block print:space-y-0 print:pb-0`}
+        >
           {pages.map((pageLines, pageIdx) => (
             <A4SheetWrapper
               key={pageIdx}
@@ -1074,6 +1093,9 @@ export function ReleveCcpTemplate({
                   }
                 }}
                 onPointerUp={() => {
+                  dragRef.current = null;
+                }}
+                onPointerCancel={() => {
                   dragRef.current = null;
                 }}
                 className="relative w-full h-[297mm]"
@@ -1263,7 +1285,7 @@ export function ReleveCcpTemplate({
                       opacity: stampPos.opacity,
                     }}
                     title="Drag to reposition stamp"
-                    className={`absolute z-20 cursor-move select-none ${
+                    className={`absolute z-20 cursor-move select-none touch-none ${
                       selectedStampKey === "dynamic"
                         ? "ring-1 ring-zinc-900 rounded print:ring-0"
                         : "hover:ring-1 hover:ring-zinc-400 rounded"
@@ -1300,7 +1322,7 @@ export function ReleveCcpTemplate({
                         transform: `rotate(${s.rotationDeg}deg)`,
                         opacity: s.opacity,
                       }}
-                      className={`absolute z-20 cursor-move select-none ${
+                      className={`absolute z-20 cursor-move select-none touch-none ${
                         selectedStampKey === s.id
                           ? "ring-1 ring-zinc-900 rounded print:ring-0"
                           : ""
